@@ -15,6 +15,7 @@ type
   TForm1 = class(TForm)
     // IDE-Generated & Designer Components
     MainMenu1: TMainMenu;
+    MenuItemExportShelfList: TMenuItem;
     MenuItemExit: TMenuItem;
     MenuItemCollection: TMenuItem;
     MenuItemAddAlbum: TMenuItem;
@@ -54,6 +55,7 @@ type
     procedure albgridDblClick(Sender: TObject);
     procedure FormCreate(Sender: TObject);
     procedure FormShow(Sender: TObject);
+    procedure MenuItemExportShelfListClick(Sender: TObject);
     procedure MenuItemDeleteClick(Sender: TObject);
     procedure MenuItemAboutClick(Sender: TObject);
     procedure MenuItemExitClick(Sender: TObject);
@@ -82,6 +84,7 @@ type
 
 var
   Form1: TForm1;
+  const APP_VERSION = '1.1.0';
 
 implementation
 
@@ -102,6 +105,63 @@ begin
   AlbumsQuery.AfterScroll := @AlbumsQueryAfterScroll;
   InitDatabase;
   LoadCollection;
+end;
+
+procedure TForm1.MenuItemExportShelfListClick(Sender: TObject);
+var
+  ExportQuery: TSQLQuery;
+  OutputList: TStringList;
+  SaveDlg: TSaveDialog;
+  ArtistName, AlbumTitle, Line: string;
+begin
+  SaveDlg := TSaveDialog.Create(nil);
+  ExportQuery := TSQLQuery.Create(nil);
+  OutputList := TStringList.Create;
+  try
+    SaveDlg.Title := 'Save CD Shelf Sorting List';
+    SaveDlg.Filter := 'CSV Spreadsheet (*.csv)|*.csv|Plain Text (*.txt)|*.txt';
+    SaveDlg.DefaultExt := 'csv';
+    SaveDlg.FileName := 'CD_Shelf_List.csv';
+
+    if not SaveDlg.Execute then Exit;
+
+    ExportQuery.DataBase := SQLiteConn;
+    ExportQuery.SQL.Text :=
+      'SELECT ar.name AS artist_name, al.title AS album_title ' +
+      'FROM albums al ' +
+      'JOIN artists ar ON al.artist_id = ar.id ' +
+      'ORDER BY ar.name COLLATE NOCASE ASC, al.title COLLATE NOCASE ASC';
+
+    ExportQuery.Open;
+
+    if LowerCase(ExtractFileExt(SaveDlg.FileName)) = '.csv' then
+      OutputList.Add('"Artist","Album"');
+
+    while not ExportQuery.EOF do
+    begin
+      ArtistName := ExportQuery.FieldByName('artist_name').AsString;
+      AlbumTitle := ExportQuery.FieldByName('album_title').AsString;
+
+      if LowerCase(ExtractFileExt(SaveDlg.FileName)) = '.csv' then
+      begin
+        ArtistName := StringReplace(ArtistName, '"', '""', [rfReplaceAll]);
+        AlbumTitle := StringReplace(AlbumTitle, '"', '""', [rfReplaceAll]);
+        Line := Format('"%s","%s"', [ArtistName, AlbumTitle]);
+      end
+      else
+        Line := Format('%-35s | %s', [ArtistName, AlbumTitle]);
+
+      OutputList.Add(Line);
+      ExportQuery.Next;
+    end;
+
+    OutputList.SaveToFile(SaveDlg.FileName);
+    ShowMessage(Format('Exported %d albums ready for printing!', [ExportQuery.RecordCount]));
+  finally
+    ExportQuery.Free;
+    OutputList.Free;
+    SaveDlg.Free;
+  end;
 end;
 
 procedure TForm1.MenuItemDeleteClick(Sender: TObject);
@@ -168,8 +228,9 @@ end;
 procedure TForm1.MenuItemAboutClick(Sender: TObject);
 begin
   MessageDlg('CD Collection Manager',
+             'CD Collection Manager v'+ APP_VERSION + sLineBreak +
              'Lazarus / SQLite3 CD Collection Manager' + sLineBreak +
-             'Built for Linux (Fedora / openSUSE) Windows 11',
+             'Built for Linux (Fedora / openSUSE) & Windows 11',
              mtInformation, [mbOK], 0);
 end;
 

@@ -1,7 +1,7 @@
 object Form1: TForm1
-  Left = 233
+  Left = 1457
   Height = 478
-  Top = 255
+  Top = 628
   Width = 791
   Caption = 'CD Collection Manager'
   ClientHeight = 478
@@ -78,6 +78,10 @@ object Form1: TForm1
         Caption = '&Save'
         OnClick = MenuItemSaveClick
       end
+      object MenuItemExportShelfList: TMenuItem
+        Caption = 'Export Shelf List...'
+        OnClick = MenuItemExportShelfListClick
+      end
       object Separator3: TMenuItem
         Caption = '-'
         OnClick = Separator3Click
@@ -122,6 +126,7 @@ object Form1: TForm1
     KeepConnection = False
     Transaction = SQLTrans
     ConnectorType = 'SQLite3'
+    Port = 0
     Left = 232
     Top = 96
   end
@@ -135,8 +140,6 @@ object Form1: TForm1
     FieldDefs = <>
     Database = SQLiteConn
     Transaction = SQLTrans
-    Params = <>
-    Macros = <>
     Left = 456
     Top = 96
   end
@@ -149,8 +152,6 @@ object Form1: TForm1
     FieldDefs = <>
     Database = SQLiteConn
     Transaction = SQLTrans
-    Params = <>
-    Macros = <>
     Left = 264
     Top = 352
   end
