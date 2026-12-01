@@ -26,3 +26,6 @@ backup/
 *.db
 *.sqlite
 *.sqlite3
+
+CD_Shelf_List.csv
+*.tar.gz
